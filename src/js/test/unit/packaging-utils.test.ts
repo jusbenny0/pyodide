@@ -79,9 +79,55 @@ describe("uriToPackageData", () => {
     });
   });
 
+  it("should ignore query parameters and fragments in wheel URLs", () => {
+    const fileName = "demo-1.0-py3-none-any.whl";
+    for (const uri of [
+      `https://example.com/${fileName}?v=2`,
+      `https://example.com/${fileName}#fragment`,
+      `HTTP://example.com:8000/wheels/${fileName}?v=2#fragment`,
+    ]) {
+      assert.deepEqual(uriToPackageData(uri), {
+        name: "demo",
+        version: "1.0",
+        fileName,
+      });
+    }
+  });
+
+  it("should keep `?` and `#` in local paths", () => {
+    const fileName = "demo-1.0-py3-none-any.whl";
+    for (const uri of [
+      `./cache#1/${fileName}`,
+      `/tmp/cache?1/${fileName}`,
+      `file:///tmp/cache#1/${fileName}`,
+    ]) {
+      assert.deepEqual(uriToPackageData(uri), {
+        name: "demo",
+        version: "1.0",
+        fileName,
+      });
+    }
+  });
+
   it("should return undefined if URI is not a valid wheel URI", () => {
     assert.equal(uriToPackageData("requests"), undefined);
     assert.equal(uriToPackageData("pyodide-lock"), undefined);
     assert.equal(uriToPackageData("pytest_benchmark"), undefined);
+    assert.equal(
+      uriToPackageData("https://demo-1.0-py3-none-any.whl"),
+      undefined,
+    );
+    assert.equal(
+      uriToPackageData(
+        "https://example.com/download?name=demo-1.0-py3-none-any.whl",
+      ),
+      undefined,
+    );
+    assert.equal(
+      uriToPackageData(
+        "https://example.com/download#demo-1.0-py3-none-any.whl",
+      ),
+      undefined,
+    );
   });
 });

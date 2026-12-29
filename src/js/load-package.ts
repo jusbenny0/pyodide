@@ -511,11 +511,7 @@ export class PackageManager {
     metadata: PackageLoadMetadata,
     buffer: Uint8Array,
   ) {
-    let pkg = this.#api.lockfile_packages[metadata.normalizedName];
-    if (!pkg) {
-      pkg = metadata.packageData;
-    }
-
+    const pkg = metadata.packageData;
     const filename = pkg.file_name;
 
     // This Python helper function unpacks the buffer and lists out any .so files in it.
@@ -563,7 +559,7 @@ export class PackageManager {
     logger: PackageLogger,
     checkIntegrity: boolean = true,
   ) {
-    if (loadedPackages[pkg.name] !== undefined) {
+    if (this.loadedPackages[pkg.name] !== undefined) {
       return;
     }
 
@@ -583,7 +579,7 @@ export class PackageManager {
       await this.installPackage(pkg, buffer);
 
       loaded.add(pkg.packageData);
-      loadedPackages[pkg.name] = pkg.channel;
+      this.loadedPackages[pkg.name] = pkg.channel;
     } catch (err: any) {
       failed.set(pkg.name, err);
       // Collect the error so the other installation attempts can settle.

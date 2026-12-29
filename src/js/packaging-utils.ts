@@ -36,6 +36,8 @@ type ParsedPackageData = {
 
 // Regexp for validating package name and URI
 const packageUriRegex = /^.*?([^\/]*)\.whl$/;
+// Scheme and host of an HTTP URL
+const httpOriginRegex = /^https?:\/\/[^/?#]*/i;
 
 /**
  * Extract package name from a wheel URI.
@@ -47,7 +49,12 @@ const packageUriRegex = /^.*?([^\/]*)\.whl$/;
 export function uriToPackageData(
   packageUri: string,
 ): ParsedPackageData | undefined {
-  const match = packageUriRegex.exec(packageUri);
+  // Only an HTTP URL has a query or a fragment. In a local path, `?` and `#`
+  // belong to file and directory names.
+  const path = httpOriginRegex.test(packageUri)
+    ? packageUri.split(/[?#]/, 1)[0].replace(httpOriginRegex, "")
+    : packageUri;
+  const match = packageUriRegex.exec(path);
   if (match) {
     let wheelName = match[1].toLowerCase().split("-");
     return {

@@ -202,6 +202,49 @@ describe("calculateInstallBaseUrl", () => {
 });
 
 describe("loadPackage", () => {
+  it("Should download the original wheel URL and install using its filename", async (t) => {
+    // @ts-ignore
+    globalThis.DEBUG = false;
+
+    const mockApi = genMockAPI();
+    mockApi.lockfile_packages = {
+      demo: {
+        name: "demo",
+        version: "1.0",
+        file_name: "demo-1.0-cp314-cp314-emscripten_wasm32.whl",
+        install_dir: "site",
+        sha256: "",
+        package_type: "package",
+        imports: [],
+        depends: [],
+      },
+    };
+    const fileName = "demo-2.0-py3-none-any.whl";
+    const url = `https://example.com/wheels/${fileName}?v=2#fragment`;
+    const fetchMock = t.mock.method(globalThis, "fetch", async () => {
+      return new Response(new Uint8Array([1, 2, 3]));
+    });
+    const unpackMock = t.mock.method(
+      mockApi.package_loader.unpack_buffer,
+      "callKwargs",
+      () => [],
+    );
+
+    const pm = new PackageManager(mockApi, genMockModule());
+    const loaded = await pm.loadPackage(url);
+
+    assert.deepEqual(
+      fetchMock.mock.calls.map((call) => call.arguments),
+      [[url]],
+    );
+    assert.equal(unpackMock.mock.callCount(), 1);
+    assert.equal(unpackMock.mock.calls[0].arguments[0].filename, fileName);
+    assert.equal(pm.loadedPackages.demo, url);
+    assert.deepEqual(loaded, [
+      { name: "demo", version: "2.0", fileName, packageType: "package" },
+    ]);
+  });
+
   it("Should reject a requirement specifier with a clear error", async () => {
     const pm = new PackageManager(genMockAPI(), genMockModule());
     await assert.rejects(

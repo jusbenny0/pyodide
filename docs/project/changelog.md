@@ -19,6 +19,9 @@ myst:
 
 ### General
 
+- {{ Fix }} Fixed `loadPackage()` rejecting HTTP(S) wheel URLs with query
+  strings or fragments. {pr}`6702`
+
 - {{ Fix }} Fixed concurrent promise rejections overwriting each other and
   falsy rejection values being dropped in `run_sync`.
   {pr}`6683`
